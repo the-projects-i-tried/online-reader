@@ -1,7 +1,7 @@
 import {lessons} from './lessons.js';
 import {spells,join,cue,findParts,soundIndex,trackStops,shuffled} from './model.js';
 import {icon,sun} from './ui.js';
-import {speak,stop,warm,sound,word} from './audio.js';
+import {speak,stop,prepare,slide,sound,word} from './audio.js?v=2';
 import {recorded} from './recorded.js';
 
 const $=(s,root=document)=>root.querySelector(s);
@@ -64,14 +64,17 @@ function blendPage(){
       <div class="sweep" tabindex="0" role="slider" aria-label="Slide the sun through the word" aria-valuemin="0" aria-valuenow="0" aria-valuemax="${parts.flatMap(spells).length}">
         <div class="rail"><div class="fill"></div><div class="ticks"></div><div class="sun-holder">${sun}</div></div>
       </div>
-      <div class="directions">${hint('Slide the sun and say each sound.')}</div>
+      <div class="directions">${hint('Slide slowly to stretch the sounds.')}</div>
     </div>
     ${footer(lesson().words.length,state.step===lesson().words.length-1?'Try reading':'Next word',state.step===0?'Sounds':'Back')}`;
 }
 function attachSlide(){
   let pos=0,count=0,edges=[],owner=null;
   const pieces=$$('.unit',stage), bar=$('.sweep'),rail=$('.rail'),dest=$('.directions');
-  const sounds=pieces.map(u=>sound(u.textContent));
+  const letters=pieces.map(u=>u.textContent);
+  const name=join(currentWord());
+  if(settings.voice)prepare(name);
+  let voice;
   let mode='rest';
   function measure(){
     const box=rail.getBoundingClientRect();
@@ -81,10 +84,9 @@ function attachSlide(){
     edges=positions.edges;
     $('.ticks').innerHTML=positions.marks.map(m=>`<i style="left:${m*100}%"></i>`).join('');
   }
-  function move(val,talk=true){
+  function move(val){
     pos=Math.min(1,Math.max(0,val));
     if(pos>.985)pos=1;
-    const old=count;
     count=soundIndex(pos,edges);
     rail.style.setProperty('--travel',pos*100+'%');
     bar.setAttribute('aria-valuenow',count);
@@ -97,9 +99,8 @@ function attachSlide(){
       u.classList.toggle('said',i<count);
       u.classList.toggle('current',next==='partway'&&i===count-1);
     });
-    if(talk&&settings.voice&&old!==count&&count>0)say([sounds[count-1]]);
     if(next!==mode){
-      dest.innerHTML=next==='end'?action('reset','Again','redo','repeat')+hint('Now say the whole word.','music'):hint('Slide the sun and say each sound.');
+      dest.innerHTML=next==='end'?action('reset','Again','redo','repeat')+hint('Now say the whole word.','music'):hint('Slide slowly to stretch the sounds.');
       mode=next;
     }
   }
@@ -111,12 +112,31 @@ function attachSlide(){
     if(e.button!==0||owner!==null)return;
     e.preventDefault();stop();measure();owner=e.pointerId;
     bar.setPointerCapture(owner);bar.classList.add('held');
-    if(settings.voice)warm(sounds);
+    const previous=pos;
     fromEvent(e);
+    if(settings.voice)voice=slide(name,letters,edges,previous===0&&pos<.1?0:pos);
   };
-  bar.onpointermove=e=>{if(owner===e.pointerId)fromEvent(e)};
-  bar.onpointerup=e=>{if(owner===e.pointerId){fromEvent(e);if(count===pieces.length)move(1,false)}};
-  bar.onlostpointercapture=bar.onpointercancel=()=>{owner=null;bar.classList.remove('held')};
+  bar.onpointermove=e=>{
+    if(owner!==e.pointerId)return;
+    fromEvent(e);
+    voice?.move(pos);
+  };
+  function lift(){
+    voice=null;owner=null;bar.classList.remove('held');
+  }
+  bar.onpointerup=e=>{
+    if(owner!==e.pointerId)return;
+    fromEvent(e);
+    const whole=count===pieces.length;
+    if(whole)move(1);
+    voice?.move(pos);
+    voice?.release(whole);
+    lift();
+  };
+  bar.onlostpointercapture=bar.onpointercancel=e=>{
+    if(owner!==e.pointerId)return;
+    stop();lift();
+  };
   bar.onkeydown=e=>{
     let step=count;
     switch(e.key){
@@ -126,16 +146,19 @@ function attachSlide(){
       case 'ArrowRight':case 'ArrowUp':step++;break;
       default:return;
     }
-    e.preventDefault();move(step<=0?0:step>=pieces.length?1:((edges[step-2]||0)+edges[step-1])/2);
+    e.preventDefault();stop();
+    const old=count;
+    move(step<=0?0:step>=pieces.length?1:((edges[step-2]||0)+edges[step-1])/2);
+    if(settings.voice&&old!==count&&count>0)say([sound(letters[count-1])]);
   };
   function tap(btn){
     const part=btn.dataset.part;
     let upto=pieces.indexOf($$('.unit',btn).at(-1))+1;
-    move(upto===pieces.length?1:edges[upto-1]-.001,false);
+    move(upto===pieces.length?1:edges[upto-1]-.001);
     say(partClips(part),btn);
   }
-  measure();move(0,false);
-  return {measure,tap,reset(){stop();move(0,false);bar.focus({preventScroll:true})},refresh(){move(pos,false)}};
+  measure();move(0);
+  return {measure,tap,reset(){stop();move(0);bar.focus({preventScroll:true})},refresh(){move(pos)}};
 }
 function soundsPage(){
   const d=lesson();
@@ -243,7 +266,7 @@ function guide(){
   const d=lesson();
   return `<h3>${d.title}</h3><p>${d.hint} ${d.prompt}</p>
     <div class="guide-lines"><p><b>Sounds.</b> Tap a letter or team. Echo it. Choose Try pairs, then sing each part on a tune you like.</p>
-    <p><b>Blend.</b> Slide slowly and join the sounds with your voice. Tap each colored part for one beat. Use Hear word to check it.</p>
+    <p><b>Blend.</b> Start at the sun. Slide slowly to stretch a sound like <b>fff</b>, then move faster to join it to the next one. Short sounds like <b>t</b> stay quick. Tap a colored part or use Hear word to check it.</p>
     <p><b>Read.</b> Try three words without hints. One is new. End with the question or a story. Words to help with include ${d.help.split(', ').map(w=>'<b>'+w+'</b>').join(', ')}.</p></div>
     ${toggle('voice','Sound cues','Play the sounds as you slide or tap warm-up tiles.')}
     ${toggle('mask','Cover upcoming sounds','Reveal letters as the sun passes them.')}
