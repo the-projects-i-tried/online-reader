@@ -11,14 +11,20 @@ Run `node --test` from the root with Node 20 or later to check the lessons, reco
 ## Reading together
 
 - **Sounds** — Tap each letter or team, then open **Try pairs**. Follow the short vowel in the example underneath. The fragments are starts of spoken words, so the “be” of “bed” keeps its short vowel.
-- **Blend** — Slide slowly, tap a colored part, or use the arrow keys, Home and End on the slider. Join the sounds with your own voice. **Hear word** plays the complete example.
+- **Blend** — Drag the sun from left to right. Slow down to stretch a sound or speed up to join the sounds. A pause holds the sound briefly and then fades. Tap a colored part to hear it separately. Arrow keys on the slider play individual cues. Home and End jump to the beginning and end. **Hear word** plays the complete example.
 - **Read** — Read the plain words in any order. Each set includes a new word built out of practiced parts, followed by a question. **Show parts** and **Hear word** are optional.
 - **Lessons** — Choose any of 11 sets, two shared stories, or the printable [workbook](dist/workbook.pdf).
 - **Grown-ups** — Try the optional cover over upcoming letters or silence the automatic sound cues. The only data saved by the reader are these two local preferences. No microphone, analytics, external fonts or third-party audio requests.
 
 ## Extending the word set
 
-Edit `dist/lessons.js`. A dot separates beats and a slash follows the first two sounds of a warm-up part. Keep the letter teams in `dist/model.js` together. Add a sound, part and whole-word MP3 where needed under `dist/media/`, update `dist/recorded.js` and run the tests. The print version is a separate PDF.
+Edit `dist/lessons.js`. A dot separates beats and a slash follows the first two sounds of a warm-up part. Keep the letter teams in `dist/model.js` together. Add a sound, part and whole-word MP3 where needed under `dist/media/`, update `dist/recorded.js` and run the tests. For each guided word, add an entry in `dist/timing.js` with its decoded duration and sound boundaries in milliseconds. Follow `spells` for each part separately. Include one extra mark for the end of the final sound. The print version is a separate PDF.
+
+## How the sun works
+
+Each drag plays one spoken recording. The slider maps the printed letters to positions in that recording. The player overlaps short frames of the voice to stretch sustained sounds without lowering their pitch. It moves through stop consonants once and limits the catch-up speed so a fast swipe still plays the sounds in order. An AudioWorklet handles playback where available, with a scheduled Web Audio buffer fallback. All processing happens on the device.
+
+`node --test` also renders slow and fast passes through all guided recordings if FFmpeg is installed. FFmpeg is only used for that extra check.
 
 ## Credits and limits
 
