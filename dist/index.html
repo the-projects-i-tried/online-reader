@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#c5eefa">
+  <meta name="description" content="Read together, one sound at a time. Slide through letters, tap out syllables and try a new word in your own voice.">
+  <link rel="icon" href="media/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>Sing it, Read it!</title>
+</head>
+<body>
+  <header class="site-head">
+    <div class="brand"><img src="media/logo.svg" alt="">Sing it, Read it!</div>
+    <nav aria-label="Library and settings">
+      <button class="cloud" data-action="lessons" aria-haspopup="dialog"><span data-icon="grid"></span>Lessons</button>
+      <button class="cloud" data-action="guide" aria-haspopup="dialog" aria-label="Grown-ups"><span data-icon="family"></span><span>Grown-ups</span></button>
+    </nav>
+  </header>
+  <main>
+    <nav class="modes" aria-label="Practice mode">
+      <button data-mode="sounds"><span data-icon="sound"></span>Sounds</button>
+      <button data-mode="blend"><span data-icon="music"></span>Blend</button>
+      <button data-mode="read"><span data-icon="book"></span>Read</button>
+    </nav>
+    <section class="paper" id="stage" aria-label="Reading practice">
+      <noscript>Please enable JavaScript for the interactive words. You can also <a href="workbook.pdf">open the workbook</a>.</noscript>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="live" class="visually-hidden" role="status"></div>
+  <div id="toast" hidden role="alert"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

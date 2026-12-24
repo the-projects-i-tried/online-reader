@@ -1,0 +1,6 @@
+{
+  "name": "sing-it-read-it",
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}
