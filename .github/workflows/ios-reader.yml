@@ -1,0 +1,21 @@
+name: Reader on Apple simulators
+on:
+  push:
+    branches: [test/ios-reader]
+permissions:
+  contents: read
+jobs:
+  reader:
+    name: Reader on ${{ matrix.device }}
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the published reader on iOS
+        run: bash test/apple/run.sh "${{ matrix.device }}"
