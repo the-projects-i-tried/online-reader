@@ -16,7 +16,18 @@ sys.exit("No simulator for "+sys.argv[1])
 PY
 )
 xcrun simctl bootstatus "$device" -b
-xcrun simctl openurl "$device" 'https://the-projects-i-tried.github.io/online-reader/?v=2'
-sleep 10
+python3 -u server.py > /tmp/reader-events.jsonl &
+server=$!
+trap 'kill "$server" || true' EXIT
+sleep 1
+curl -sf http://localhost:8072/ >/dev/null
+set +e
+xcodebuild test -project Reader.xcodeproj -scheme Reader -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO 2>&1 | tee /tmp/reader-build.log | grep -E 'error:|Test |READER|warning:|failed|succeeded|Tap |Press |Swipe |Safari|WebView|Slider|Button,|StaticText,' | cut -c1-450
+result=${PIPESTATUS[0]}
 xcrun simctl io "$device" screenshot /tmp/reader.png
 swift read.swift /tmp/reader.png
+cat /tmp/reader-events.jsonl
+set -e
+if [ "$result" -ne 0 ]; then tail -30 /tmp/reader-build.log | cut -c1-450; exit "$result"; fi
+python3 verify.py /tmp/reader-events.jsonl
+
