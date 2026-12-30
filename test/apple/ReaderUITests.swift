@@ -1,7 +1,8 @@
 import XCTest
 
+@MainActor
 final class ReaderUITests: XCTestCase {
-    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    lazy var safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
 
     func open(_ url: String) {
         let launcher = XCUIApplication()
@@ -51,11 +52,11 @@ final class ReaderUITests: XCTestCase {
         guard rect.width > 110 && rect.midY > 0 && rect.midY < safari.frame.maxY else {
             print(String(safari.debugDescription.prefix(6200)));return false
         }
-        let a = safari.coordinate(withNormalizedOffset: .zero)
+        let a = safari.coordinate(withNormalizedOffset: CGVector(dx:0,dy:0))
         let pad = min(rect.height*0.4,32)
         let start = a.withOffset(CGVector(dx:rect.minX+pad,dy:rect.midY))
         let end = a.withOffset(CGVector(dx:rect.minX+pad+fraction*(rect.width-2*pad),dy:rect.midY))
-        start.press(forDuration:0.085, thenDragTo:end, withVelocity:XCUIGestureVelocity(rawValue:speed), thenHoldForDuration:0.05)
+        start.press(forDuration:0.085, thenDragTo:end, withVelocity:XCUIGestureVelocity(rawValue: speed), thenHoldForDuration:0.05)
         sleep(2)
         let done = element("Again").exists
         print("READER again visible \(done)")
@@ -66,7 +67,10 @@ final class ReaderUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
         // The local copy has the exact same media and behavior, with output metering.
-        open("http://localhost:8072/?simulator")
+        safari.activate()
+        if !element("Hear word").waitForExistence(timeout:6) {
+            open("http://localhost:8072/?simulator")
+        }
         guard element("Hear word").waitForExistence(timeout:12) else {
             XCTFail("Reader did not load")
             print(String(safari.debugDescription.prefix(6000)));return
