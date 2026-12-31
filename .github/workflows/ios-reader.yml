@@ -7,7 +7,7 @@ permissions:
 jobs:
   reader:
     name: Reader on ${{ matrix.device }}
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 60
     strategy:
       fail-fast: false
