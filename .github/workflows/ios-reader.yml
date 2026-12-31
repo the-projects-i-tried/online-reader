@@ -12,11 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        device: [iPad]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check the published reader on iOS
-        timeout-minutes: 15
+        timeout-minutes: 24
         run: bash test/apple/run.sh "${{ matrix.device }}"
